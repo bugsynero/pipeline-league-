@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     await connectToDatabase()
     const participant = await getCommunityParticipant(request)
     if (!participant) return communityFail('Enter the community before reporting a message.', 401, 'COMMUNITY_SESSION_REQUIRED')
-    if (participant.blocked) return communityFail('Your community access is blocked.', 403, 'COMMUNITY_BLOCKED')
+    if (participant.removed || participant.blocked) return communityFail('Your community access is restricted.', 403, participant.removed ? 'COMMUNITY_REMOVED' : 'COMMUNITY_BLOCKED')
     const body = await request.json().catch(() => ({}))
     const messageId = String(body.messageId ?? '')
     const reason = String(body.reason ?? '').trim()
