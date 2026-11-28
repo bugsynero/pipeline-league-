@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
     const rows = await CommunityMessageModel.find(query).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).lean()
     const hasMore = rows.length > limit
     const items = rows.slice(0, limit).reverse().map(message => output(message, participant ? String(participant._id) : undefined))
-    return json({ items, hasMore, participant: participant ? { id: String(participant._id), name: participant.name, blocked: Boolean(participant.blocked), blockedReason: participant.blockedReason ?? '', flagged: Boolean(participant.flagged) } : null })
+    return json({ items, hasMore, participant: participant ? { id: String(participant._id), name: participant.name, blocked: Boolean(participant.blocked), blockedReason: participant.blockedReason ?? '', removed: Boolean(participant.removed), removedReason: participant.removedReason ?? '', flagged: Boolean(participant.flagged) } : null })
   } catch {
     return communityFail('Messages could not be loaded. Please refresh the page.', 503, 'COMMUNITY_UNAVAILABLE')
   }
@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     await connectToDatabase()
     const participant = await getCommunityParticipant(request)
     if (!participant) return communityFail('Enter the community with your display name before posting.', 401, 'COMMUNITY_SESSION_REQUIRED')
-    if (participant.blocked) return communityFail(participant.blockedReason || 'Your access to the community has been blocked by a moderator.', 403, 'COMMUNITY_BLOCKED')
+    if (participant.removed || participant.blocked) return communityFail(participant.removedReason || participant.blockedReason || 'Your access to the community has been restricted by a moderator.', 403, participant.removed ? 'COMMUNITY_REMOVED' : 'COMMUNITY_BLOCKED')
 
     const body = await request.json().catch(() => ({}))
     const content = String(body.content ?? '').trim()
