@@ -13,7 +13,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ m
     await connectToDatabase()
     const participant = await getCommunityParticipant(request)
     if (!participant) return communityFail('Enter the community before reacting.', 401, 'COMMUNITY_SESSION_REQUIRED')
-    if (participant.blocked) return communityFail(participant.blockedReason || 'Your community access is blocked.', 403, 'COMMUNITY_BLOCKED')
+    if (participant.removed || participant.blocked) return communityFail(participant.removedReason || participant.blockedReason || 'Your community access is restricted.', 403, participant.removed ? 'COMMUNITY_REMOVED' : 'COMMUNITY_BLOCKED')
     const { messageId } = await context.params
     if (!isValidObjectId(messageId)) return communityFail('Message not found.', 404, 'NOT_FOUND')
     const body = await request.json().catch(() => ({}))
