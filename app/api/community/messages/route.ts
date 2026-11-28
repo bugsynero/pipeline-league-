@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
     const rows = await CommunityMessageModel.find(query).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).lean()
     const hasMore = rows.length > limit
     const items = rows.slice(0, limit).reverse().map(message => output(message, participant ? String(participant._id) : undefined))
-    return json({ items, hasMore })
+    return json({ items, hasMore, participant: participant ? { id: String(participant._id), name: participant.name, blocked: Boolean(participant.blocked), blockedReason: participant.blockedReason ?? '', flagged: Boolean(participant.flagged) } : null })
   } catch {
     return communityFail('Messages could not be loaded. Please refresh the page.', 503, 'COMMUNITY_UNAVAILABLE')
   }
