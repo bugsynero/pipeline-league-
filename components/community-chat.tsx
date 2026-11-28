@@ -62,6 +62,7 @@ export function CommunityChat() {
       try {
         const page = await communityApi.messages(token)
         if (!active) return
+        if (page.participant) setParticipant(page.participant)
         setMessages(current => mergeMessages(current, page.items))
         setHasMore(page.hasMore)
       } catch (error) {
