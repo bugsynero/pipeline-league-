@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     await connectToDatabase()
     const participant = await getCommunityParticipant(request)
     if (!participant) return NextResponse.json({ participant: null })
-    return NextResponse.json({ participant: { id: String(participant._id), name: participant.name, blocked: Boolean(participant.blocked), blockedReason: participant.blockedReason ?? '', flagged: Boolean(participant.flagged) } })
+    return NextResponse.json({ participant: { id: String(participant._id), name: participant.name, blocked: Boolean(participant.blocked), blockedReason: participant.blockedReason ?? '', removed: Boolean(participant.removed), removedReason: participant.removedReason ?? '', flagged: Boolean(participant.flagged) } })
   } catch {
     return NextResponse.json({ code: 'COMMUNITY_UNAVAILABLE', message: 'The community service is temporarily unavailable.' }, { status: 503 })
   }
