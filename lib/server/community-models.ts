@@ -7,6 +7,8 @@ const participantSchema = new Schema({
   tokenHash: { type: String, required: true, unique: true, select: false },
   blocked: { type: Boolean, default: false, index: true },
   blockedReason: { type: String, trim: true, maxlength: 300 },
+  removed: { type: Boolean, default: false, index: true },
+  removedReason: { type: String, trim: true, maxlength: 300 },
   flagged: { type: Boolean, default: false, index: true },
   flagReason: { type: String, trim: true, maxlength: 300 },
   lastSeenAt: { type: Date, default: Date.now, index: true },
