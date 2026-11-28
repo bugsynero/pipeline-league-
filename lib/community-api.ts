@@ -3,7 +3,7 @@ const base = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || '/api'
 export type CommunityParticipant = { id: string; name: string; blocked: boolean; blockedReason?: string; flagged: boolean }
 export type CommunityReaction = { emoji: string; count: number; reacted: boolean }
 export type CommunityMessage = { id: string; participantId: string; authorName: string; content: string; removed: boolean; teamTags: { teamId: string; name: string }[]; reactions: CommunityReaction[]; createdAt: string }
-export type CommunityPage = { items: CommunityMessage[]; hasMore: boolean }
+export type CommunityPage = { items: CommunityMessage[]; hasMore: boolean; participant?: CommunityParticipant | null }
 export type ModerationSnapshot = {
   messages: { id: string; participantId: string; authorName: string; content: string; removed: boolean; removedReason: string; reportCount: number; teamTags: { teamId: string; name: string }[]; createdAt: string }[]
   participants: { id: string; name: string; blocked: boolean; blockedReason: string; flagged: boolean; flagReason: string; lastSeenAt?: string; createdAt?: string }[]
