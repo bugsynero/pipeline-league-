@@ -32,6 +32,7 @@ export function CommunityChat() {
   const [notice, setNotice] = useState('')
   const [enterError, setEnterError] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
+  const initialPageLoaded = useRef(false)
   const newestId = messages[messages.length - 1]?.id
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export function CommunityChat() {
         if (!active) return
         if (page.participant) setParticipant(page.participant)
         setMessages(current => mergeMessages(current, page.items))
-        setHasMore(page.hasMore)
+        if (!initialPageLoaded.current) { setHasMore(page.hasMore); initialPageLoaded.current = true }
       } catch (error) {
         if (active) setNotice(error instanceof Error ? error.message : 'New messages could not be loaded.')
       }
@@ -86,6 +87,7 @@ export function CommunityChat() {
       window.localStorage.setItem(SESSION_KEY, result.token)
       setToken(result.token)
       setParticipant(result.participant)
+      initialPageLoaded.current = false
       setName('')
     } catch (error) {
       setEnterError(error instanceof Error ? error.message : 'Your community session could not be created.')
@@ -140,6 +142,8 @@ export function CommunityChat() {
     setToken('')
     setParticipant(null)
     setMessages([])
+    setHasMore(false)
+    initialPageLoaded.current = false
     setNotice('')
   }
 
