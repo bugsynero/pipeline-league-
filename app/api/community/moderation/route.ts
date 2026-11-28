@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     ])
     return NextResponse.json({
       messages: messages.map(message => ({ id: String(message._id), participantId: String(message.participantId), authorName: message.authorName, content: message.content, removed: Boolean(message.removedAt), removedReason: message.removedReason ?? '', reportCount: message.reportCount ?? 0, teamTags: message.teamTags ?? [], createdAt: message.createdAt })),
-      participants: participants.map(person => ({ id: String(person._id), name: person.name, blocked: Boolean(person.blocked), blockedReason: person.blockedReason ?? '', flagged: Boolean(person.flagged), flagReason: person.flagReason ?? '', lastSeenAt: person.lastSeenAt, createdAt: person.createdAt })),
+      participants: participants.map(person => ({ id: String(person._id), name: person.name, blocked: Boolean(person.blocked), blockedReason: person.blockedReason ?? '', removed: Boolean(person.removed), removedReason: person.removedReason ?? '', flagged: Boolean(person.flagged), flagReason: person.flagReason ?? '', lastSeenAt: person.lastSeenAt, createdAt: person.createdAt })),
       reports: reports.map(report => ({ id: String(report._id), messageId: String(report.messageId), participantId: String(report.participantId?._id ?? report.participantId), participantName: (report.participantId as any)?.name ?? 'Community member', reporterName: (report.reporterId as any)?.name ?? 'Community member', reason: report.reason, status: report.status, createdAt: report.createdAt })),
       totals: { messages: counts[0], participants: counts[1], openReports: counts[2] },
     })
@@ -62,16 +62,18 @@ export async function POST(request: NextRequest) {
       }
       await message.save()
       metadata = { ...metadata, authorName: message.authorName, contentRetained: true }
-    } else if (['flag_user', 'unflag_user', 'block_user', 'unblock_user'].includes(action)) {
+    } else if (['flag_user', 'unflag_user', 'block_user', 'unblock_user', 'remove_user', 'restore_user'].includes(action)) {
       const person = await CommunityParticipantModel.findById(targetId)
       if (!person) return communityFail('Community member not found.', 404, 'NOT_FOUND')
-      if (['flag_user', 'block_user'].includes(action) && (reason.length < 5 || reason.length > 300)) return communityFail('A moderation reason of at least five characters is required.')
+      if (['flag_user', 'block_user', 'remove_user'].includes(action) && (reason.length < 5 || reason.length > 300)) return communityFail('A moderation reason of at least five characters is required.')
       if (action === 'flag_user') { person.flagged = true; person.flagReason = reason }
       if (action === 'unflag_user') { person.flagged = false; person.flagReason = '' }
       if (action === 'block_user') { person.blocked = true; person.blockedReason = reason }
       if (action === 'unblock_user') { person.blocked = false; person.blockedReason = '' }
+      if (action === 'remove_user') { person.removed = true; person.removedReason = reason }
+      if (action === 'restore_user') { person.removed = false; person.removedReason = '' }
       await person.save()
-      metadata = { ...metadata, memberName: person.name, blocked: person.blocked, flagged: person.flagged }
+      metadata = { ...metadata, memberName: person.name, blocked: person.blocked, removed: Boolean(person.removed), flagged: person.flagged }
     } else if (action === 'resolve_report') {
       resource = 'report'
       const report = await CommunityReportModel.findById(targetId)
