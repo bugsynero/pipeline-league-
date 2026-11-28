@@ -1,12 +1,12 @@
 const base = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || '/api'
 
-export type CommunityParticipant = { id: string; name: string; blocked: boolean; blockedReason?: string; flagged: boolean }
+export type CommunityParticipant = { id: string; name: string; blocked: boolean; blockedReason?: string; removed: boolean; removedReason?: string; flagged: boolean }
 export type CommunityReaction = { emoji: string; count: number; reacted: boolean }
 export type CommunityMessage = { id: string; participantId: string; authorName: string; content: string; removed: boolean; teamTags: { teamId: string; name: string }[]; reactions: CommunityReaction[]; createdAt: string }
 export type CommunityPage = { items: CommunityMessage[]; hasMore: boolean; participant?: CommunityParticipant | null }
 export type ModerationSnapshot = {
   messages: { id: string; participantId: string; authorName: string; content: string; removed: boolean; removedReason: string; reportCount: number; teamTags: { teamId: string; name: string }[]; createdAt: string }[]
-  participants: { id: string; name: string; blocked: boolean; blockedReason: string; flagged: boolean; flagReason: string; lastSeenAt?: string; createdAt?: string }[]
+  participants: { id: string; name: string; blocked: boolean; blockedReason: string; removed: boolean; removedReason: string; flagged: boolean; flagReason: string; lastSeenAt?: string; createdAt?: string }[]
   reports: { id: string; messageId: string; participantId: string; participantName: string; reporterName: string; reason: string; status: 'open'|'resolved'; createdAt: string }[]
   totals: { messages: number; participants: number; openReports: number }
 }
