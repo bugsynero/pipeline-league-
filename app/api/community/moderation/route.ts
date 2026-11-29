@@ -3,6 +3,7 @@ import { isValidObjectId } from 'mongoose'
 import { connectToDatabase } from '@/lib/server/db'
 import { AuditLogModel } from '@/lib/server/models'
 import { CommunityMessageModel, CommunityParticipantModel, CommunityReportModel } from '@/lib/server/community-models'
+import { CommunityContentCommentModel } from '@/lib/server/community-content-models'
 import { communityFail, requireCommunityModerator } from '@/lib/server/community-auth'
 
 export const runtime = 'nodejs'
@@ -13,17 +14,19 @@ export async function GET(request: NextRequest) {
     await connectToDatabase()
     const gate = await requireCommunityModerator(request)
     if (gate.response) return gate.response
-    const [messages, participants, reports, counts] = await Promise.all([
+    const [messages, participants, reports, contentComments, counts] = await Promise.all([
       CommunityMessageModel.find().sort({ createdAt: -1 }).limit(100).lean(),
       CommunityParticipantModel.find().select('-tokenHash').sort({ lastSeenAt: -1 }).limit(200).lean(),
       CommunityReportModel.find().sort({ createdAt: -1 }).limit(100).populate('reporterId', 'name').populate('participantId', 'name').lean(),
-      Promise.all([CommunityMessageModel.countDocuments(), CommunityParticipantModel.countDocuments(), CommunityReportModel.countDocuments({ status: 'open' })]),
+      CommunityContentCommentModel.find().sort({ createdAt: -1 }).limit(150).lean(),
+      Promise.all([CommunityMessageModel.countDocuments(), CommunityParticipantModel.countDocuments(), CommunityReportModel.countDocuments({ status: 'open' }), CommunityContentCommentModel.countDocuments()]),
     ])
     return NextResponse.json({
       messages: messages.map(message => ({ id: String(message._id), participantId: String(message.participantId), authorName: message.authorName, content: message.content, removed: Boolean(message.removedAt), removedReason: message.removedReason ?? '', reportCount: message.reportCount ?? 0, teamTags: message.teamTags ?? [], createdAt: message.createdAt })),
       participants: participants.map(person => ({ id: String(person._id), name: person.name, blocked: Boolean(person.blocked), blockedReason: person.blockedReason ?? '', removed: Boolean(person.removed), removedReason: person.removedReason ?? '', flagged: Boolean(person.flagged), flagReason: person.flagReason ?? '', lastSeenAt: person.lastSeenAt, createdAt: person.createdAt })),
       reports: reports.map(report => ({ id: String(report._id), messageId: String(report.messageId), participantId: String(report.participantId?._id ?? report.participantId), participantName: (report.participantId as any)?.name ?? 'Community member', reporterName: (report.reporterId as any)?.name ?? 'Community member', reason: report.reason, status: report.status, createdAt: report.createdAt })),
-      totals: { messages: counts[0], participants: counts[1], openReports: counts[2] },
+      contentComments: contentComments.map(comment => ({ id: String(comment._id), contentType: comment.contentType, contentId: String(comment.contentId), participantId: String(comment.participantId), authorName: comment.authorName, content: comment.content, removed: Boolean(comment.removedAt), removedReason: comment.removedReason ?? '', mentions: comment.mentions ?? [], createdAt: comment.createdAt })),
+      totals: { messages: counts[0], participants: counts[1], openReports: counts[2], contentComments: counts[3] },
     })
   } catch {
     return communityFail('The moderation workspace could not be loaded.', 503, 'COMMUNITY_UNAVAILABLE')
@@ -62,6 +65,23 @@ export async function POST(request: NextRequest) {
       }
       await message.save()
       metadata = { ...metadata, authorName: message.authorName, contentRetained: true }
+    } else if (action === 'remove_content_comment' || action === 'restore_content_comment') {
+      resource = 'content-comment'
+      const comment = await CommunityContentCommentModel.findById(targetId)
+      if (!comment) return communityFail('Discussion comment not found.', 404, 'NOT_FOUND')
+      if (action === 'remove_content_comment') {
+        if (reason.length < 5 || reason.length > 300) return communityFail('A moderation reason of at least five characters is required.')
+        if (comment.removedAt) return communityFail('This comment is already hidden.')
+        comment.removedAt = new Date()
+        comment.removedBy = actor.email
+        comment.removedReason = reason
+      } else {
+        comment.removedAt = undefined
+        comment.removedBy = undefined
+        comment.removedReason = undefined
+      }
+      await comment.save()
+      metadata = { ...metadata, authorName: comment.authorName, contentType: comment.contentType, contentId: String(comment.contentId), contentRetained: true }
     } else if (['flag_user', 'unflag_user', 'block_user', 'unblock_user', 'remove_user', 'restore_user'].includes(action)) {
       const person = await CommunityParticipantModel.findById(targetId)
       if (!person) return communityFail('Community member not found.', 404, 'NOT_FOUND')
