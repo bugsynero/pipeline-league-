@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react'
 import { MessageCircle, Send, ThumbsUp, UserRound } from 'lucide-react'
 import { communityApi, type CommunityParticipant } from '@/lib/community-api'
-import { communityContentApi, type ContentDiscussionSnapshot, type DiscussableContentType } from '@/lib/community-content-api'
+import { communityContentApi, type ContentDiscussionSnapshot, type DiscussionComment, type DiscussableContentType } from '@/lib/community-content-api'
 
 const SESSION_KEY = 'pipeline-community-session'
 const QUICK_REACTIONS = ['👍', '❤️', '👏', '💪', '🙏']
@@ -122,7 +122,7 @@ export function ContentDiscussion({ type, contentId, compact = false }: { type: 
     finally { setBusy(false) }
   }
 
-  const uniqueCommenters = [...new Map<string, (typeof snapshot.comments)[number]>((snapshot?.comments ?? []).filter(item => !item.removed && item.participantId !== participant?.id).map(item => [item.participantId, item] as const)).values()]
+  const uniqueCommenters = [...new Map<string, DiscussionComment>((snapshot?.comments ?? []).filter(item => !item.removed && item.participantId !== participant?.id).map(item => [item.participantId, item] as const)).values()]
   const blocked = Boolean(participant?.blocked || participant?.removed)
 
   return <section className={'content-discussion' + (compact ? ' is-compact' : '')}>
