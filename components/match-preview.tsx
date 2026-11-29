@@ -3,6 +3,8 @@
 import Image from 'next/image'
 import useSWR from 'swr'
 import { api } from '@/lib/services/api'
+import { ContentImageGallery } from '@/components/content-image-gallery'
+import { ContentDiscussion } from '@/components/content-discussion'
 import { Activity, ArrowRight, CalendarDays, Clock3, Crosshair, Shield, Trophy } from 'lucide-react'
 import type { LeagueStanding, Match, MatchEvent, PlayerPerformance, Team } from '@/lib/types'
 
@@ -147,7 +149,7 @@ export function MatchPreview({ match, teams, standings, matches, players, points
   const completed = match.status === 'completed' && match.homeScore != null && match.awayScore != null
   const live = match.status === 'live'
   const report = match.matchReport
-  const hasReport = Boolean(match.resultHeadline || match.resultSummary || match.highlightImageUrl || (report && Object.values(report).some(value => typeof value === 'string' && value.trim().length > 0)))
+  const hasReport = Boolean(match.resultHeadline || match.resultSummary || match.highlightImageUrl || match.imageUrls?.length || (report && Object.values(report).some(value => typeof value === 'string' && value.trim().length > 0)))
   const date = new Date(match.date + 'T00:00:00')
   const dateLabel = Number.isNaN(date.getTime()) ? match.date : date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
   return <div className="match-centre">
@@ -164,11 +166,12 @@ export function MatchPreview({ match, teams, standings, matches, players, points
       </div>
       <div className="match-centre-meta"><span><CalendarDays/>{dateLabel}</span><span><Clock3/>{match.time}</span><span><Crosshair/>{match.venue}</span></div>
     </section>
-    {hasReport && <section className="match-centre-result panel"><span className="match-centre-overline">OFFICIAL MATCH REPORT</span>{match.resultHeadline && <h2>{match.resultHeadline}</h2>}{match.resultSummary && <p>{match.resultSummary}</p>}{match.matchReport && <div className="match-centre-report-grid">{match.matchReport.weather && <div><small>WEATHER</small><b>{match.matchReport.weather}</b></div>}{match.matchReport.pitchCondition && <div><small>PITCH CONDITION</small><b>{match.matchReport.pitchCondition}</b></div>}{match.matchReport.attendance && <div><small>ATTENDANCE</small><b>{match.matchReport.attendance}</b></div>}{match.matchReport.referee && <div><small>REFEREE / OFFICIALS</small><b>{match.matchReport.referee}</b></div>}{match.matchReport.playerOfTheMatch && <div><small>PLAYER OF THE MATCH</small><b>{match.matchReport.playerOfTheMatch}</b></div>}{match.matchReport.incidents && <div className="report-wide"><small>CARDS & MATCH INCIDENTS</small><p>{match.matchReport.incidents}</p></div>}{match.matchReport.notes && <div className="report-wide"><small>ADDITIONAL NOTES</small><p>{match.matchReport.notes}</p></div>}</div>}{match.highlightImageUrl && <a className="match-centre-photo-link" href={match.highlightImageUrl} target="_blank" rel="noreferrer"><Image src={match.highlightImageUrl} alt={match.resultHeadline ? match.resultHeadline + ' match photograph' : 'Official match photograph'} width={1600} height={900} sizes="(max-width: 760px) 100vw, 900px" unoptimized/><span>Open full-size photograph <ArrowRight/></span></a>}</section>}
+    {hasReport && <section className="match-centre-result panel"><span className="match-centre-overline">OFFICIAL MATCH REPORT</span>{match.resultHeadline && <h2>{match.resultHeadline}</h2>}{match.resultSummary && <p>{match.resultSummary}</p>}{match.matchReport && <div className="match-centre-report-grid">{match.matchReport.weather && <div><small>WEATHER</small><b>{match.matchReport.weather}</b></div>}{match.matchReport.pitchCondition && <div><small>PITCH CONDITION</small><b>{match.matchReport.pitchCondition}</b></div>}{match.matchReport.attendance && <div><small>ATTENDANCE</small><b>{match.matchReport.attendance}</b></div>}{match.matchReport.referee && <div><small>REFEREE / OFFICIALS</small><b>{match.matchReport.referee}</b></div>}{match.matchReport.playerOfTheMatch && <div><small>PLAYER OF THE MATCH</small><b>{match.matchReport.playerOfTheMatch}</b></div>}{match.matchReport.incidents && <div className="report-wide"><small>CARDS & MATCH INCIDENTS</small><p>{match.matchReport.incidents}</p></div>}{match.matchReport.notes && <div className="report-wide"><small>ADDITIONAL NOTES</small><p>{match.matchReport.notes}</p></div>}</div>}<ContentImageGallery images={match.imageUrls} legacyImage={match.highlightImageUrl} label={match.resultHeadline || 'Official match gallery'}/></section>}
     <section className="match-centre-events panel"><div className="match-centre-section-title"><span className="match-centre-section-icon"><Activity/></span><div><span className="match-centre-overline">MATCH TIMELINE</span><h2>{live ? 'Live match events' : 'Goals & disciplinary record'}</h2></div>{live && <b className="live-match-badge">LIVE</b>}</div>{events.length ? <div className="match-centre-event-list">{events.map(event => <div className="match-centre-event" key={event.id}><strong>{event.minute}'</strong><span>{event.type === 'yellow_card' ? '🟨' : event.type === 'red_card' ? '🟥' : event.type === 'goal' || event.type === 'own_goal' ? '⚽' : '↗'}</span><div><b>{event.type.replaceAll('_',' ').toUpperCase()}</b><small>{event.player?.name ?? 'Player'} · {event.player?.teamName ?? 'Team'}{event.note ? ' · ' + event.note : ''}</small></div></div>)}</div> : <p className="match-centre-no-stats">No match events have been recorded yet.</p>}</section>
     <div className="match-centre-teams-grid"><TeamPanel profile={home} side="home"/><TeamPanel profile={away} side="away"/></div>
     <Comparison home={home} away={away}/>
     <div className="match-centre-player-grid"><KeyPlayers profile={home}/><KeyPlayers profile={away}/></div>
+    <ContentDiscussion type="match" contentId={match.id}/>
     <p className="match-centre-data-note">Team played, win, draw, loss and goal figures are calculated directly from the tournament's confirmed match results. Player goal and assist figures are based on administrator-entered tournament statistics. The performance index is an advisory comparison, not an official governing-body rating.</p>
   </div>
 }
