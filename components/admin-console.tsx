@@ -134,7 +134,8 @@ export function AdminConsole() {
     setPending(true)
     try {
       const uploaded = await Promise.all(files.map(file => api.uploads.image(file)))
-      const gallery = [...new Set([...(target.imageUrls ?? []), ...(target.highlightImageUrl ? [target.highlightImageUrl] : []), ...uploaded.map(image => image.url)])]
+      const currentGallery = Array.isArray(target.imageUrls) ? target.imageUrls.filter((url): url is string => typeof url === 'string') : []
+      const gallery = [...new Set([...currentGallery, ...(target.highlightImageUrl ? [target.highlightImageUrl] : []), ...uploaded.map(image => image.url)])]
       if (gallery.length > 12) throw new Error('This match can contain a maximum of 12 images.')
       await api.matches.updateDetails(target.id, { imageUrls: gallery })
       await refreshRecords()
