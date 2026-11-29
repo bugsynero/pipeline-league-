@@ -129,7 +129,7 @@ export function ContentDiscussion({ type, contentId, compact = false }: { type: 
     <div className="content-discussion-toolbar">
       <div className="content-discussion-actions">
         <button type="button" disabled={busy} onClick={() => react('👍')} className={'content-reaction-button' + (snapshot?.myReaction === '👍' ? ' is-selected' : '')}><ThumbsUp/> Like <span>{snapshot?.reactions.find(item => item.emoji === '👍')?.count ?? 0}</span></button>
-        {['❤️', '👏'].map(emoji => { const item = snapshot?.reactions.find(reaction => reaction.emoji === emoji); return <button type="button" key={emoji} disabled={busy} onClick={() => react(emoji)} className={'content-reaction-button emoji-reaction' + (snapshot?.myReaction === emoji ? ' is-selected' : '')}>{emoji} <span>{item?.count ?? 0}</span></button> })}
+        {QUICK_REACTIONS.slice(1).map(emoji => { const item = snapshot?.reactions.find(reaction => reaction.emoji === emoji); return <button type="button" key={emoji} disabled={busy} onClick={() => react(emoji)} className={'content-reaction-button emoji-reaction' + (snapshot?.myReaction === emoji ? ' is-selected' : '')}>{emoji} <span>{item?.count ?? 0}</span></button> })}
       </div>
       <button type="button" className="content-comments-toggle" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}><MessageCircle/> {snapshot?.totalComments ?? 0} comments</button>
     </div>
@@ -152,7 +152,7 @@ export function ContentDiscussion({ type, contentId, compact = false }: { type: 
           <div className="content-comment-meta"><b>{item.authorName}</b><time>{new Date(item.createdAt).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time></div>
           <p className={item.removed ? 'is-removed' : ''}>{item.content}</p>
           {!!item.mentions.length && <div className="content-comment-mentions">{item.mentions.map(mention => <span key={mention.participantId}>@{mention.name}</span>)}</div>}
-          {!item.removed && <div className="content-comment-reactions">{QUICK_REACTIONS.slice(0, 3).map(emoji => { const reaction = item.reactions.find(value => value.emoji === emoji); return <button type="button" key={emoji} disabled={busy} onClick={() => reactToComment(item.id, emoji)} className={reaction?.reacted ? 'is-selected' : ''}>{emoji} {reaction?.count ?? 0}</button> })}</div>}
+          {!item.removed && <div className="content-comment-reactions">{QUICK_REACTIONS.map(emoji => { const reaction = item.reactions.find(value => value.emoji === emoji); return <button type="button" key={emoji} disabled={busy} onClick={() => reactToComment(item.id, emoji)} className={reaction?.reacted ? 'is-selected' : ''}>{emoji} {reaction?.count ?? 0}</button> })}</div>}
         </article>)}
         {!loading && !snapshot?.comments.length && <p className="content-discussion-muted">No comments yet. Be the first to join in.</p>}
       </div>
