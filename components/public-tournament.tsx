@@ -8,6 +8,8 @@ import useSWR from 'swr'
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock3, Flag, Trophy } from 'lucide-react'
 import { api } from '@/lib/services/api'
 import { MatchPreview } from '@/components/match-preview'
+import { ContentImageGallery } from '@/components/content-image-gallery'
+import { ContentDiscussion } from '@/components/content-discussion'
 import { tournamentSettings } from '@/lib/tournament-settings'
 import type { Announcement, DisciplineRecord, LeagueStanding, Match, PlayerPerformance, Team, TopScorer, TournamentSettings } from '@/lib/types'
 
@@ -115,7 +117,7 @@ function MatchList({ list, teams }: { list: Match[]; teams: Team[] }) {
       const homeWon = match.status === 'completed' && match.homeScore != null && match.awayScore != null && match.homeScore > match.awayScore
       const awayWon = match.status === 'completed' && match.homeScore != null && match.awayScore != null && match.awayScore > match.homeScore
       return <article className={'match-card' + (match.featured ? ' is-featured-match' : '')} key={match.id}>
-        {match.highlightImageUrl && <div className="match-card-image" role="img" aria-label={match.resultHeadline || 'Match highlights'} style={{ backgroundImage: 'url(' + match.highlightImageUrl + ')' }}/>}
+        <ContentImageGallery images={match.imageUrls} legacyImage={match.highlightImageUrl} label={match.resultHeadline || 'Match highlights'}/>
         <div className="match-card-top"><span>{match.round}</span><span className={'badge' + (match.status === 'live' ? ' live-match-badge' : '')}>{match.status === 'completed' ? 'Confirmed result' : match.status === 'live' ? 'PLAYING NOW' : match.status}</span></div>
         <div className="match-cup-mark"><Trophy/><span>{match.featured ? 'FEATURED MATCH' : 'PIPELINE CUP'}</span></div>
         <div className="match-teams">
@@ -126,7 +128,7 @@ function MatchList({ list, teams }: { list: Match[]; teams: Team[] }) {
         <div className="match-meta"><span><Clock3/> {match.time}</span><span><Flag/> {match.venue}</span>{match.status === 'live' && <strong className="match-live-minute">LIVE · {match.matchMinute ?? 0}'</strong>}</div>
         {match.resultHeadline && <h3 className="match-result-headline">{match.resultHeadline}</h3>}
         {match.resultSummary && <p className="match-result-summary">{match.resultSummary}</p>}
-        <Link className="match-details-link" href={'/matches/' + match.id}>{match.status === 'completed' ? 'Match centre' : match.status === 'live' ? 'Follow live match' : 'View match preview'} <ArrowRight/></Link>
+        <Link className="match-details-link" href={'/matches/' + match.id}>{match.status === 'completed' ? 'Match centre' : match.status === 'live' ? 'Follow live match' : 'View match preview'} <ArrowRight/></Link><ContentDiscussion type="match" contentId={match.id} compact/>
       </article>
     })}</div>
   </DataState>
@@ -177,13 +179,14 @@ function Scorers({ list, assists }: { list: TopScorer[]; assists: TopScorer[] })
 function Announcements({ list }: { list: Announcement[] }) {
   const published = [...list].filter(item => item.published).sort((a,b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || String(b.date).localeCompare(String(a.date)))
   return <DataState loading={false} error={undefined} empty={!published.length}><div className="news-grid">{published.map(item => <article className={'panel news-copy' + (item.featured ? ' is-featured-news' : '')} key={item.id}>
-    {item.imageUrl && <div className="news-card-image" role="img" aria-label={item.imageAlt || item.title} style={{backgroundImage:'url('+item.imageUrl+')'}}/>}
+    <ContentImageGallery images={item.imageUrls} legacyImage={item.imageUrl} label={item.imageAlt || item.title}/>
     <span className="eyebrow">{(item.category || 'general').replaceAll('_',' ')} · {item.date ? new Date(item.date).toLocaleDateString() : ''}</span>
     <h2>{item.title}</h2><p>{item.body}</p>{item.featured && <span className="news-featured-label"><Trophy/> Featured story</span>}
+    <ContentDiscussion type="announcement" contentId={item.id} compact/>
   </article>)}</div></DataState>
 }
 function NewsSpotlight({ list }: { list: Announcement[] }) {
-  const stories = [...list].filter(item => item.published && (item.featured || item.imageUrl)).sort((a,b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || String(b.date).localeCompare(String(a.date)))
+  const stories = [...list].filter(item => item.published && (item.featured || item.imageUrl || item.imageUrls?.length)).sort((a,b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || String(b.date).localeCompare(String(a.date)))
   const [active,setActive] = useState(0)
   useEffect(() => {
     if (stories.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -196,8 +199,8 @@ function NewsSpotlight({ list }: { list: Announcement[] }) {
   return <section className="news-spotlight" aria-roledescription="carousel" aria-label="Featured tournament news">
     <div className="news-spotlight-heading"><div><span className="eyebrow">LATEST FOOTBALL NEWS</span><h2>Matchday stories & highlights</h2></div><div className="news-slider-controls"><button type="button" aria-label="Previous story" onClick={()=>move(-1)}><ChevronLeft/></button><button type="button" aria-label="Next story" onClick={()=>move(1)}><ChevronRight/></button></div></div>
     <article className="news-spotlight-slide" key={story.id}>
-      <div className="news-spotlight-image" role="img" aria-label={story.imageAlt || story.title} style={story.imageUrl ? {backgroundImage:'url('+story.imageUrl+')'} : undefined}><span className="news-spotlight-image-tag"><Trophy/> PIPELINE SPORTS NEWS</span></div>
-      <div className="news-spotlight-copy"><span className="eyebrow">{(story.category || 'general').replaceAll('_',' ')} · {story.date ? new Date(story.date).toLocaleDateString() : ''}</span><h3>{story.title}</h3><p>{story.body}</p><Link href="/news" className="button-primary">Read all tournament news <ArrowRight/></Link></div>
+      <div className="news-spotlight-image" role="img" aria-label={story.imageAlt || story.title} style={(story.imageUrls?.[0] || story.imageUrl) ? {backgroundImage:'url('+(story.imageUrls?.[0] || story.imageUrl)+')'} : undefined}><span className="news-spotlight-image-tag"><Trophy/> PIPELINE SPORTS NEWS</span></div>
+      <div className="news-spotlight-copy"><span className="eyebrow">{(story.category || 'general').replaceAll('_',' ')} · {story.date ? new Date(story.date).toLocaleDateString() : ''}</span><h3>{story.title}</h3><p>{story.body}</p><ContentImageGallery images={story.imageUrls} legacyImage={story.imageUrl} label={story.imageAlt || story.title}/><ContentDiscussion type="announcement" contentId={story.id} compact/><Link href="/news" className="button-primary">Read all tournament news <ArrowRight/></Link></div>
     </article>
     <div className="news-slider-dots">{stories.map((item,index)=><button key={item.id} type="button" aria-label={'Show story '+(index+1)} aria-pressed={active===index} onClick={()=>setActive(index)}/>)}</div>
   </section>
