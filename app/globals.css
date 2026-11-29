@@ -497,7 +497,7 @@
 .content-image-gallery-item>span svg{width:12px;height:12px}
 .admin-current-gallery{display:grid;gap:8px;padding:12px;border:1px solid #e8e0dc;border-radius:9px;background:#fff}
 .admin-current-gallery>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
-.admin-current-gallery>div>span{display:block;aspect-ratio:1;border-radius:7px;background:#f2edeb center/cover no-repeat;border:1px solid #e8e0dc}
+.admin-current-gallery>div>span,.admin-current-gallery>div>a{display:block;aspect-ratio:1;border-radius:7px;background:#f2edeb center/cover no-repeat;border:1px solid #e8e0dc}
 .admin-current-gallery>small{font-size:10px;color:#777d76}
 .content-discussion{margin-top:14px;border:1px solid #ece4e1;border-radius:10px;background:#fff;color:#3f1420;overflow:hidden}
 .content-discussion.is-compact{font-size:12px}
