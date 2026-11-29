@@ -216,13 +216,16 @@ export function AdminMatchManager({ rows, teams, players, loading, error, refres
   }
 
   async function uploadImage(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0]
+    const files = Array.from(event.currentTarget.files ?? [])
     event.currentTarget.value = ''
-    if (!file || !match) return
+    if (!files.length || !match) return
+    const existing = [...new Set([...(match.imageUrls ?? []), ...(match.highlightImageUrl ? [match.highlightImageUrl] : [])])]
+    if (files.length + existing.length > 12) { setNotice('This match can contain a maximum of 12 photos. Select fewer images or add them to another match.'); return }
     await run(async () => {
-      const uploaded = await api.uploads.image(file)
-      await api.matches.updateReport(match.id, { highlightImageUrl: uploaded.url })
-    }, 'Match photograph uploaded and linked to this match.')
+      const uploaded = await Promise.all(files.map(file => api.uploads.image(file)))
+      const gallery = [...new Set([...existing, ...uploaded.map(image => image.url)])]
+      await api.matches.updateReport(match.id, { imageUrls: gallery, highlightImageUrl: match.highlightImageUrl || gallery[0] })
+    }, files.length + ' match photo(s) uploaded and added to the gallery.')
   }
 
   if (loading) return <div className="empty-state">Loading match records…</div>
@@ -313,8 +316,8 @@ export function AdminMatchManager({ rows, teams, players, loading, error, refres
             <label>Red cards, yellow cards and major incidents<textarea maxLength={2000} rows={3} value={incidents} onChange={e => setIncidents(e.target.value)} placeholder="Summarise dismissals, bookings, injuries, delays, protests or other unforeseen circumstances. Individual card events can also be recorded above."/></label>
             <label>Additional match notes<textarea maxLength={2000} rows={3} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Other relevant information for viewers…"/></label>
             <label className="admin-match-featured"><input type="checkbox" checked={featured} onChange={e => setFeatured(e.target.checked)}/> Feature this result on the tournament homepage</label>
-            {match.highlightImageUrl && <div className="admin-match-image-preview"><span className="eyebrow">CURRENT MATCH PHOTOGRAPH</span><a href={match.highlightImageUrl} target="_blank" rel="noreferrer" aria-label="Open current match photograph in a new tab" style={{ backgroundImage: 'url("' + match.highlightImageUrl + '")' }}/></div>}
-            <div className="admin-editor-actions"><button className="button-publish" type="submit" disabled={pending}><Save/> Save match report</button><input ref={imageRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={uploadImage}/><button type="button" className="button-outline" disabled={pending} onClick={() => imageRef.current?.click()}><Upload/> {match.highlightImageUrl ? 'Replace match image' : 'Upload match image'}</button></div>
+            {(match.imageUrls?.length || match.highlightImageUrl) && <div className="admin-current-gallery"><span className="eyebrow">CURRENT MATCH GALLERY · {[...new Set([...(match.imageUrls ?? []), ...(match.highlightImageUrl ? [match.highlightImageUrl] : [])])].length} photo(s)</span><div>{[...new Set([...(match.imageUrls ?? []), ...(match.highlightImageUrl ? [match.highlightImageUrl] : [])])].map((url, index) => <a key={url} href={url} target="_blank" rel="noreferrer" aria-label={'Open match photo ' + (index + 1)} style={{ backgroundImage: 'url("' + url + '")' }}/>)}</div><small>Photos remain attached to this match. Add up to 12 images in total.</small></div>}
+            <div className="admin-editor-actions"><button className="button-publish" type="submit" disabled={pending}><Save/> Save match report</button><input ref={imageRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={uploadImage}/><button type="button" className="button-outline" disabled={pending} onClick={() => imageRef.current?.click()}><Upload/> Add gallery photos</button></div>
           </form>
         </section>
 
