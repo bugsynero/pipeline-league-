@@ -1,4 +1,4 @@
-import { CommunityParticipant } from '@/lib/community-api'
+import type { CommunityParticipant } from '@/lib/community-api'
 
 const base = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || '/api'
 export type DiscussableContentType = 'announcement' | 'match'
