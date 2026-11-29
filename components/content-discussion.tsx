@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { MessageCircle, Send, ThumbsUp, UserRound } from 'lucide-react'
 import { communityApi, type CommunityParticipant } from '@/lib/community-api'
 import { communityContentApi, type ContentDiscussionSnapshot, type DiscussionComment, type DiscussableContentType } from '@/lib/community-content-api'
