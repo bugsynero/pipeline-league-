@@ -122,7 +122,7 @@ export function ContentDiscussion({ type, contentId, compact = false }: { type: 
     finally { setBusy(false) }
   }
 
-  const uniqueCommenters = [...new Map((snapshot?.comments ?? []).filter(item => !item.removed && item.participantId !== participant?.id).map(item => [item.participantId, item])).values()]
+  const uniqueCommenters = [...new Map<string, (typeof snapshot.comments)[number]>((snapshot?.comments ?? []).filter(item => !item.removed && item.participantId !== participant?.id).map(item => [item.participantId, item] as const)).values()]
   const blocked = Boolean(participant?.blocked || participant?.removed)
 
   return <section className={'content-discussion' + (compact ? ' is-compact' : '')}>
