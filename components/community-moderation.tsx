@@ -35,7 +35,7 @@ export function CommunityModeration() {
 
   return <div className="space-y-5">
     {notice && <div role="status" className="rounded-lg border border-stone-200 bg-white p-3 text-sm">{notice}</div>}
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {[{ label: 'Stored messages', value: data.totals.messages, Icon: MessageCircle }, { label: 'Community names', value: data.totals.participants, Icon: Users }, { label: 'Open reports', value: data.totals.openReports, Icon: AlertTriangle }, { label: 'News & match comments', value: data.totals.contentComments, Icon: MessageCircle }].map(({label,value,Icon}) => <div key={label} className="rounded-lg border border-stone-200 bg-white p-4"><Icon className="mb-2 h-5 w-5 text-[#B51F35]"/><div className="text-xs text-stone-500">{label}</div><strong className="text-2xl">{value}</strong></div>)}
     </div>
 
