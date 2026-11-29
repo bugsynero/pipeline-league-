@@ -8,7 +8,8 @@ export type ModerationSnapshot = {
   messages: { id: string; participantId: string; authorName: string; content: string; removed: boolean; removedReason: string; reportCount: number; teamTags: { teamId: string; name: string }[]; createdAt: string }[]
   participants: { id: string; name: string; blocked: boolean; blockedReason: string; removed: boolean; removedReason: string; flagged: boolean; flagReason: string; lastSeenAt?: string; createdAt?: string }[]
   reports: { id: string; messageId: string; participantId: string; participantName: string; reporterName: string; reason: string; status: 'open'|'resolved'; createdAt: string }[]
-  totals: { messages: number; participants: number; openReports: number }
+  contentComments: { id: string; contentType: 'announcement'|'match'; contentId: string; participantId: string; authorName: string; content: string; removed: boolean; removedReason: string; mentions: { participantId: string; name: string }[]; createdAt: string }[]
+  totals: { messages: number; participants: number; openReports: number; contentComments: number }
 }
 
 async function request<T>(path: string, token?: string, init?: RequestInit): Promise<T> {
